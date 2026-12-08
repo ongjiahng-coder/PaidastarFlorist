@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCart } from '@/components/cart/CartProvider'
@@ -13,8 +13,79 @@ const NAV_LINKS = [
   { href: '/faq', label: 'FAQ' },
 ] as const
 
-export function SiteHeader() {
+function NavLinks({
+  variant,
+  onNavigate,
+}: {
+  variant: 'desktop' | 'mobile'
+  onNavigate?: () => void
+}) {
   const pathname = usePathname()
+
+  return (
+    <>
+      {NAV_LINKS.map((link) => {
+        const isActive =
+          link.href === '/'
+            ? pathname === '/'
+            : pathname.startsWith(link.href)
+
+        if (variant === 'desktop') {
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-rose-50 text-rose-800'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`}
+            >
+              {link.label}
+            </Link>
+          )
+        }
+
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            onClick={onNavigate}
+            className={`rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+              isActive
+                ? 'bg-rose-50 text-rose-800'
+                : 'text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            {link.label}
+          </Link>
+        )
+      })}
+    </>
+  )
+}
+
+function NavLinksFallback({ variant }: { variant: 'desktop' | 'mobile' }) {
+  return (
+    <>
+      {NAV_LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          className={
+            variant === 'desktop'
+              ? 'rounded-full px-3.5 py-1.5 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900'
+              : 'rounded-xl px-3.5 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-100'
+          }
+        >
+          {link.label}
+        </Link>
+      ))}
+    </>
+  )
+}
+
+export function SiteHeader() {
   const { itemCount, toggleDrawer } = useCart()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -57,25 +128,9 @@ export function SiteHeader() {
           aria-label="Main navigation"
           className="hidden items-center gap-1 md:flex"
         >
-          {NAV_LINKS.map((link) => {
-            const isActive =
-              link.href === '/'
-                ? pathname === '/'
-                : pathname.startsWith(link.href)
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                  isActive
-                    ? 'bg-rose-50 text-rose-800'
-                    : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-                }`}
-              >
-                {link.label}
-              </Link>
-            )
-          })}
+          <Suspense fallback={<NavLinksFallback variant="desktop" />}>
+            <NavLinks variant="desktop" />
+          </Suspense>
         </nav>
 
         {/* Action Buttons */}
@@ -148,26 +203,12 @@ export function SiteHeader() {
             aria-label="Mobile navigation"
             className="flex flex-col gap-1"
           >
-            {NAV_LINKS.map((link) => {
-              const isActive =
-                link.href === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(link.href)
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                    isActive
-                      ? 'bg-rose-50 text-rose-800'
-                      : 'text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              )
-            })}
+            <Suspense fallback={<NavLinksFallback variant="mobile" />}>
+              <NavLinks
+                variant="mobile"
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
+            </Suspense>
           </nav>
 
           {(whatsappHref || igHref) && (

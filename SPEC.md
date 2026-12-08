@@ -121,3 +121,4 @@ A full-stack flower shop ordering and order-management web application for **Pai
 4. **Milestone 4:** `/custom-order` with Supabase Storage photo upload + Customer Auth & Saved Addresses (`/account/addresses`).
 5. **Milestone 5:** `/admin` PWA (Auth guard, Today's Prep Counter, urgency-sorted Realtime queue, Manual Delivery Fee Override, Set Custom Quote Price, Verify Receipt, `+ Add Manual Order` for IG DMs, 1-tap Maps/Waze/Call/WhatsApp "On the Way" & "Arrived" buttons, Delivery Settings, Special Dates & Catalog managers).
 6. **Milestone 6:** Final Vitest suite pass, optional Payment Gateway sandbox adapter, and deploy to Cloudflare Workers.
+6. **Billingual Polush milestone:** Bilingual Support (EN / Simplified Chinese)

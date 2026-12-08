@@ -273,7 +273,39 @@ create policy "customer_addresses_own_all"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
--- orders: customers can select their own orders; admin has full access
+-- Helper to check whether an order_item insert belongs to a valid website order
+create or replace function public.can_insert_order_item(target_order_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.orders o
+    where o.id = target_order_id
+      and o.source = 'website'
+      and o.order_status in ('pending', 'quote_pending')
+      and (o.user_id is null or o.user_id = auth.uid())
+  );
+$$;
+
+-- orders: allow guest (anon) and logged-in customer inserts; customers can select their own orders; admin has full access
+drop policy if exists "orders_public_insert" on public.orders;
+create policy "orders_public_insert"
+  on public.orders
+  for insert
+  to anon, authenticated
+  with check (
+    (user_id is null or user_id = auth.uid())
+    and source = 'website'
+    and payment_status = 'unpaid'
+    and is_delivery_fee_overridden = false
+    and order_status in ('pending', 'quote_pending')
+    and delivery_fee_status in ('confirmed', 'pending_review')
+  );
+
 drop policy if exists "orders_select_own" on public.orders;
 create policy "orders_select_own"
   on public.orders
@@ -289,7 +321,14 @@ create policy "orders_admin_all"
   using (public.is_admin())
   with check (public.is_admin());
 
--- order_items: customers can select items for their own orders; admin has full access
+-- order_items: allow guest (anon) and logged-in customer inserts for their new order; customers can select items for their own orders; admin has full access
+drop policy if exists "order_items_public_insert" on public.order_items;
+create policy "order_items_public_insert"
+  on public.order_items
+  for insert
+  to anon, authenticated
+  with check (public.can_insert_order_item(order_id));
+
 drop policy if exists "order_items_select_own" on public.order_items;
 create policy "order_items_select_own"
   on public.order_items

@@ -35,11 +35,12 @@ interface DeliveryQuoteState {
   reason: string | null
 }
 
-function getTodayDateInputValue(): string {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
+function getTomorrowDateInputValue(): string {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const year = tomorrow.getFullYear()
+  const month = String(tomorrow.getMonth() + 1).padStart(2, '0')
+  const day = String(tomorrow.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
@@ -81,9 +82,9 @@ export function CheckoutForm() {
   const [deliveryDate, setDeliveryDate] = useState('')
 
   useEffect(() => {
-    const today = getTodayDateInputValue()
-    setMinDate(today)
-    setDeliveryDate((prev) => prev || today)
+    const tomorrow = getTomorrowDateInputValue()
+    setMinDate(tomorrow)
+    setDeliveryDate((prev) => prev || tomorrow)
   }, [])
   const [deliveryTimeSlot, setDeliveryTimeSlot] = useState<string>(
     DELIVERY_TIME_SLOTS[0]
@@ -267,6 +268,9 @@ export function CheckoutForm() {
     fulfillmentType === 'pickup' ? 0 : quote.deliveryFeeSen
   const estimatedTotalSen = subtotalSen + effectiveDeliveryFeeSen
 
+  const shopAddress = process.env.NEXT_PUBLIC_SHOP_ADDRESS?.trim() ?? ''
+  const shopMapsUrl = process.env.NEXT_PUBLIC_SHOP_MAPS_URL?.trim() ?? ''
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSubmitError(null)
@@ -397,6 +401,26 @@ export function CheckoutForm() {
               </span>
             </button>
           </div>
+
+          {fulfillmentType === 'pickup' && (
+            <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-stone-700">
+              <p className="font-semibold text-emerald-900">Pickup Location</p>
+              <p className="mt-1 leading-relaxed text-stone-700">
+                {shopAddress ||
+                  'Our florist will share the exact pickup address and collection instructions via WhatsApp once your order request is approved.'}
+              </p>
+              {shopMapsUrl && (
+                <a
+                  href={shopMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 font-semibold text-rose-700 underline underline-offset-2 hover:text-rose-800"
+                >
+                  View on Google Maps &rarr;
+                </a>
+              )}
+            </div>
+          )}
         </section>
 
         {/* 2. Delivery Address & Map (Delivery only) */}
@@ -507,26 +531,34 @@ export function CheckoutForm() {
             {/* Live Delivery Quote Banner */}
             <div className="mt-4 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs">
               {isQuoting ? (
-                <p className="text-stone-600">Calculating delivery fee...</p>
+                <p className="text-stone-600">
+                  Calculating estimated delivery fee...
+                </p>
               ) : quote.status === 'auto' ? (
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-stone-700">
-                    Estimated road distance:{' '}
-                    <strong className="text-stone-900">
-                      {quote.distanceKm ?? 0} km
-                    </strong>
-                  </span>
-                  <span className="font-semibold text-rose-800">
-                    {formatSenToRm(quote.deliveryFeeSen)}
-                  </span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-stone-700">
+                      Estimated road distance:{' '}
+                      <strong className="text-stone-900">
+                        {quote.distanceKm ?? 0} km
+                      </strong>
+                    </span>
+                    <span className="font-semibold text-rose-800">
+                      Est. {formatSenToRm(quote.deliveryFeeSen)}
+                    </span>
+                  </div>
+                  <p className="text-stone-500">
+                    Final delivery fee and stock availability will be confirmed
+                    by our shop before payment.
+                  </p>
                 </div>
               ) : (
                 <div className="text-amber-900">
                   <p className="font-semibold">Pending Manual Quote</p>
                   <p className="mt-0.5 text-amber-800">
                     {quote.reason === 'exceeds_max_distance'
-                      ? `This pin is ${quote.distanceKm ?? ''} km away, which is outside our automatic delivery zone. Submit your order and our florist will confirm the delivery fee with you.`
-                      : 'Select an address suggestion or drop a pin on the map for an instant delivery quote, or submit as-is for a manual quote.'}
+                      ? `This pin is ${quote.distanceKm ?? ''} km away, which is outside our automatic delivery zone. Submit your order request and our florist will confirm the delivery fee before payment.`
+                      : 'Select an address suggestion or drop a pin on the map for an estimated delivery fee, or submit as-is for a manual quote.'}
                   </p>
                 </div>
               )}
@@ -689,6 +721,10 @@ export function CheckoutForm() {
                 onChange={(e) => setDeliveryDate(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:border-rose-600 focus:outline-none focus:ring-1 focus:ring-rose-600"
               />
+              <p className="mt-1 text-xs text-stone-500">
+                Online orders require at least 1 day notice. Need urgent
+                same-day flowers? Message us on WhatsApp.
+              </p>
               {getFieldError('deliveryDate') && (
                 <p className="mt-1 text-xs font-medium text-rose-700">
                   {getFieldError('deliveryDate')}
@@ -733,6 +769,10 @@ export function CheckoutForm() {
               placeholder="Write a heartfelt note to include on the card..."
               className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-rose-600 focus:outline-none focus:ring-1 focus:ring-rose-600"
             />
+            <p className="mt-1 text-xs text-stone-500">
+              Optional — we&apos;ll write or print this message on the wish card
+              attached to your bouquet.
+            </p>
           </div>
 
           <div className="mt-4">
@@ -773,7 +813,7 @@ export function CheckoutForm() {
                 DuitNow QR
               </span>
               <span className="mt-0.5 block text-xs text-stone-500">
-                Scan &amp; transfer after placing order
+                Pay via DuitNow QR after shop approval
               </span>
             </button>
 
@@ -837,7 +877,7 @@ export function CheckoutForm() {
               <span>
                 {fulfillmentType === 'pickup'
                   ? 'Self-Pickup'
-                  : 'Delivery Fee'}
+                  : 'Estimated Delivery Fee'}
               </span>
               {fulfillmentType === 'pickup' ? (
                 <span className="font-medium text-emerald-700">RM 0.00</span>
@@ -853,16 +893,16 @@ export function CheckoutForm() {
             </div>
 
             <div className="flex items-center justify-between border-t border-stone-200 pt-3 text-base font-bold text-stone-900">
-              <span>
-                {fulfillmentType === 'delivery' &&
-                quote.status === 'pending_review'
-                  ? 'Estimated Total'
-                  : 'Total'}
-              </span>
+              <span>Estimated Total</span>
               <span className="text-rose-800">
                 {formatSenToRm(estimatedTotalSen)}
               </span>
             </div>
+
+            <p className="pt-1 text-xs leading-relaxed text-stone-500">
+              Final delivery fee and stock availability will be confirmed by the
+              shop before payment.
+            </p>
           </div>
 
           {submitError && (
@@ -879,11 +919,14 @@ export function CheckoutForm() {
             disabled={isSubmitting}
             className="mt-5 flex w-full items-center justify-center rounded-full bg-rose-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? 'Placing Order...' : 'Place Order'}
+            {isSubmitting
+              ? 'Submitting Order Request...'
+              : 'Submit Order Request'}
           </button>
 
           <p className="mt-3 text-center text-xs text-stone-500">
-            Prices and delivery fees are verified on the server upon submission.
+            No payment required now — pay only after we review and approve your
+            order.
           </p>
         </div>
       </aside>

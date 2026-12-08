@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutSchema } from './checkout'
+import { checkoutSchema, getMalaysiaTomorrowDateString } from './checkout'
 
 const VALID_FLOWER_ID = '550e8400-e29b-41d4-a716-446655440000'
 
@@ -15,7 +15,7 @@ function buildValidDeliveryInput() {
     addressNote: 'Level 3, Unit 3A',
     deliveryLat: 5.4164,
     deliveryLng: 100.3288,
-    deliveryDate: '2026-12-15',
+    deliveryDate: getMalaysiaTomorrowDateString(),
     deliveryTimeSlot: '10:00 AM - 1:00 PM',
     cardMessage: 'Happy Graduation!',
     additionalNotes: 'Call upon arrival',
@@ -105,5 +105,56 @@ describe('checkoutSchema', () => {
       customerPhone: '123',
     })
     expect(result.success).toBe(false)
+  })
+
+  it('rejects today and past dates with 1-day advance notice message', () => {
+    const malaysiaNow = new Date(Date.now() + 8 * 60 * 60 * 1000)
+    const todayMalaysia = malaysiaNow.toISOString().slice(0, 10)
+
+    for (const badDate of [todayMalaysia, '2020-01-01']) {
+      const result = checkoutSchema.safeParse({
+        ...buildValidDeliveryInput(),
+        deliveryDate: badDate,
+      })
+
+      expect(result.success).toBe(false)
+      if (!result.success) {
+        const dateIssue = result.error.issues.find(
+          (issue) => issue.path.join('.') === 'deliveryDate'
+        )
+        expect(dateIssue?.message).toBe(
+          'Orders require at least 1 day advance notice. Please choose tomorrow or later, or WhatsApp us for urgent same-day requests.'
+        )
+      }
+    }
+  })
+
+  it('accepts tomorrow and future dates in Malaysia time', () => {
+    const tomorrow = getMalaysiaTomorrowDateString()
+    const futureDate = getMalaysiaTomorrowDateString(
+      new Date(Date.now() + 5 * 24 * 60 * 60 * 1000)
+    )
+
+    expect(
+      checkoutSchema.safeParse({
+        ...buildValidDeliveryInput(),
+        deliveryDate: tomorrow,
+      }).success
+    ).toBe(true)
+
+    expect(
+      checkoutSchema.safeParse({
+        ...buildValidDeliveryInput(),
+        deliveryDate: futureDate,
+      }).success
+    ).toBe(true)
+  })
+
+  it('computes tomorrow in Asia/Kuala_Lumpur across UTC day boundaries', () => {
+    // 2026-12-08 16:30 UTC is 2026-12-09 00:30 MYT -> tomorrow in MYT is 2026-12-10
+    const utcAfterMytMidnight = new Date('2026-12-08T16:30:00Z')
+    expect(getMalaysiaTomorrowDateString(utcAfterMytMidnight)).toBe(
+      '2026-12-10'
+    )
   })
 })

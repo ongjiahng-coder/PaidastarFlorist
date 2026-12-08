@@ -6,6 +6,23 @@ export const DELIVERY_TIME_SLOTS = [
   '5:00 PM - 8:00 PM',
 ] as const
 
+const MALAYSIA_UTC_OFFSET_MS = 8 * 60 * 60 * 1000
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Returns tomorrow's date string (`YYYY-MM-DD`) in Malaysia time (`Asia/Kuala_Lumpur`, UTC+8)
+ * so server-side date validation remains accurate regardless of server timezone.
+ */
+export function getMalaysiaTomorrowDateString(now: Date = new Date()): string {
+  const malaysiaTomorrow = new Date(
+    now.getTime() + MALAYSIA_UTC_OFFSET_MS + ONE_DAY_MS
+  )
+  const year = malaysiaTomorrow.getUTCFullYear()
+  const month = String(malaysiaTomorrow.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(malaysiaTomorrow.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 const PHONE_REGEX = /^[+\d\s()-]{8,20}$/
 
 function isValidPhone(value: string): boolean {
@@ -83,6 +100,18 @@ export const checkoutSchema = z
           code: z.ZodIssueCode.custom,
           path: ['deliveryAddress'],
           message: 'Please enter or select a delivery address.',
+        })
+      }
+    }
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(data.deliveryDate)) {
+      const earliestDate = getMalaysiaTomorrowDateString()
+      if (data.deliveryDate < earliestDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['deliveryDate'],
+          message:
+            'Orders require at least 1 day advance notice. Please choose tomorrow or later, or WhatsApp us for urgent same-day requests.',
         })
       }
     }

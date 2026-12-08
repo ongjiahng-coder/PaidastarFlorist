@@ -5,8 +5,9 @@ import { buildTelHref, normalizeMalaysianPhone } from '@/lib/utils/links'
 import { formatSenToRm } from '@/lib/utils/pricing'
 
 export const metadata: Metadata = {
-  title: 'Order Confirmed — Paidastar Florist',
-  description: 'Your Paidastar Florist order has been received.',
+  title: 'Order Request Received — Paidastar Florist',
+  description:
+    'Your Paidastar Florist order request is pending shop review and confirmation.',
 }
 
 async function SuccessContent({
@@ -71,13 +72,15 @@ async function SuccessContent({
           ✓
         </div>
         <p className="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
-          Order Received
+          Order Request Submitted
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900">
-          Thank you for your order!
+          Your order request is pending review
         </h1>
         <p className="mt-2 text-sm text-stone-600">
-          Keep your order reference handy so our florist can assist you quickly.
+          {fulfillment === 'pickup'
+            ? 'No payment is required yet. Please wait for our shop to confirm stock availability and your pickup details via WhatsApp before making payment.'
+            : 'No payment is required yet. Please wait for our shop to confirm stock availability and your final delivery fee via WhatsApp before making payment.'}
         </p>
 
         <div className="mt-5 inline-flex flex-col items-center rounded-2xl border border-rose-200 bg-rose-50/70 px-6 py-3">
@@ -121,8 +124,14 @@ async function SuccessContent({
             <span>{formatSenToRm(subtotalSen)}</span>
           </div>
           <div className="flex items-center justify-between text-stone-600">
-            <span>Delivery Fee</span>
-            {feeStatus === 'pending_review' ? (
+            <span>
+              {fulfillment === 'pickup'
+                ? 'Self-Pickup'
+                : 'Estimated Delivery Fee'}
+            </span>
+            {fulfillment === 'pickup' ? (
+              <span className="font-medium text-emerald-700">RM 0.00</span>
+            ) : feeStatus === 'pending_review' ? (
               <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                 Pending Manual Quote
               </span>
@@ -131,9 +140,7 @@ async function SuccessContent({
             )}
           </div>
           <div className="flex items-center justify-between border-t border-stone-200 pt-2 text-base font-bold text-stone-900">
-            <span>
-              {feeStatus === 'pending_review' ? 'Estimated Total' : 'Total'}
-            </span>
+            <span>Estimated Total</span>
             <span className="text-rose-800">{formatSenToRm(totalSen)}</span>
           </div>
         </div>
@@ -141,21 +148,21 @@ async function SuccessContent({
 
       {/* Next Steps */}
       <div className="mt-6 rounded-2xl border border-stone-200 bg-white p-5 text-sm text-stone-700">
-        <h2 className="font-semibold text-stone-900">Next Steps</h2>
+        <h2 className="font-semibold text-stone-900">What Happens Next</h2>
         {payment === 'duitnow_qr' ? (
           <p className="mt-1.5 leading-relaxed">
-            You selected <strong>DuitNow QR</strong>. Please transfer{' '}
-            <strong>{formatSenToRm(totalSen)}</strong>
-            {feeStatus === 'pending_review'
-              ? ' after our florist confirms your delivery fee'
-              : ''}{' '}
-            with reference <strong>{orderCode}</strong> and send your payment
-            receipt via WhatsApp.
+            Your order request (<strong>{orderCode}</strong>) is pending shop
+            review. Please wait for our WhatsApp confirmation of flower
+            availability and final total before transferring via{' '}
+            <strong>DuitNow QR</strong>.
           </p>
         ) : (
           <p className="mt-1.5 leading-relaxed">
-            You selected <strong>Cash on Delivery / Pickup</strong>. Our florist
-            will prepare your arrangement for your scheduled slot.
+            Your order request (<strong>{orderCode}</strong>) is pending shop
+            review. Once we confirm availability and your final total via
+            WhatsApp, you may pay by{' '}
+            <strong>Cash on Delivery / Pickup</strong> when receiving your
+            flowers.
           </p>
         )}
       </div>
